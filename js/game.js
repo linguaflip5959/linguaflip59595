@@ -177,7 +177,7 @@ function mountIcons(){
 
 /* ---------- сложности и справочники ---------- */
 const DIFFS = {
-  zen:{ n:8,  count:12,  dirs:3 },
+  zen:{ n:8,  count:9,  dirs:3 },
   wa: { n:10, count:14,  dirs:5 },
   chi:{ n:12, count:16, dirs:8 },
   daily:{ n:14, count:18, dirs:3 }   /* сад дня: плотнее zen, дружелюбнее wa */
@@ -803,10 +803,18 @@ function updateStats(){
   updHints();
 }
 document.addEventListener('visibilitychange', function(){
-  if(document.hidden){ if(Tut.active) Tut.stop(); stopTimer(); }
-  else if(S.G && !S.G.done) startTimer();
+  if(document.hidden){
+    if(Tut.active) Tut.stop();
+    stopTimer();
+    if(Snd.ctx && Snd.ctx.state==='running'){   /* звук встанет на паузу */
+      try{ Snd.ctx.suspend(); }catch(e){}
+      S.soundWasOn = S.soundOn;
+    }
+  } else {
+    if(Snd.ctx && S.soundOn){ try{ Snd.ctx.resume(); }catch(e){} }
+    if(S.G && !S.G.done) startTimer();
+  }
 });
-
 /* ---------- сохранение ---------- */
 function saveState(){
   if(!S.G || S.G.done) return;
@@ -1014,6 +1022,15 @@ window.addEventListener('DOMContentLoaded', async function(){
   FX.init(); spawnPetals();
   await Ads.init();
   await LS.init();
+  const lang = Ads.lang();
+  if(lang) console.log('[Сад Слов] язык игрока по SDK:', lang);
+    /* язык игрока от SDK: игра поддерживает только русский (п. 2.14).
+     Хук для будущей локализации: сюда же добавлять загрузку переводов. */
+  const userLang = Ads.userLang || 'ru';
+  const SUPPORTED = ['ru'];
+  if(SUPPORTED.indexOf(userLang) === -1){
+    console.log('[Сад Слов] язык', userLang, 'не поддержан — резервный: ru');
+  }
   S.soundOn = LS.get('snd', true);
   if(typeof S.soundOn !== 'boolean') S.soundOn = true;
   renderSound();

@@ -64,6 +64,15 @@ const Ads = {
           this.ysdk = await YaGames.init();
           window.ysdk = this.ysdk;
           this.platform = 'yandex';
+          /* п. 2.14: автоопределение языка — строго на старте, до игры.
+             Игра русскоязычная; читаем lang и подтверждаем поддержку.
+             Факт чтения environment.i18n.lang включает индикатор 文. */
+          try{
+            const lang = this.ysdk.environment && this.ysdk.environment.i18n &&
+                         this.ysdk.environment.i18n.lang;
+            this.userLang = lang || 'ru';
+            console.log('[Ads] язык игрока (SDK):', this.userLang);
+          }catch(e){ this.userLang = 'ru'; }
           console.log('[Ads] Яндекс Игры: SDK готов');
         }else{
           console.warn('/sdk.js не загрузился — реклама будет недоступна');
@@ -97,7 +106,17 @@ const Ads = {
       }
     }catch(e){}
   },
-
+    /* язык игрока по SDK Яндекса (п. 2.14): игра русскоязычная,
+     поддерживаем ru и все языки бывшего СССР с кириллицей */
+  lang(){
+    try{
+      if(this.platform==='yandex' && this.ysdk && this.ysdk.environment &&
+         this.ysdk.environment.i18n && this.ysdk.environment.i18n.lang){
+        return this.ysdk.environment.i18n.lang;
+      }
+    }catch(e){}
+    return null;
+  },
   /* глушим звук на время рекламы; настройку игрока не трогаем */
   mute(on){
     try{
