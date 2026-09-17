@@ -1,462 +1,190 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#c2410c">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="stylesheet" href="./styles.css">
-<link rel="stylesheet" href="./effects.css">
-<title>LinguaFlip</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>
-  (function() {
-    try {
-      if (localStorage.getItem('theme') === 'dark') {
-        document.documentElement.classList.add('dark');
-      }
-    } catch(e) {}
-  })();
-</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Сад Слов — Word Search</title>
+<meta name="theme-color" content="#e7dcc6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b3543f'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23f6efe3' font-family='serif'%3E%E8%A9%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<!-- SDK платформ не подключаем: ads.js сам грузит vk-bridge на хостинге VK
+     и /sdk.js на хостинге Яндекс Игр. Локально и на RuStore ничего не нужно. -->
 </head>
 <body>
+<div id="petals" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 
-<!-- Космический фон -->
-<div id="cosmos-bg" style="display:none;">
-  <div id="stars"></div>
-  <div class="shoot s1"></div>
-  <div class="shoot s2"></div>
-  <div class="planet planet-a"></div>
-  <div class="planet planet-b"></div>
-</div>
-
-<!-- Лесной фон -->
-<div id="forest-bg" style="display:none;">
-  <div class="sunspot sp1"></div>
-  <div class="sunspot sp2"></div>
-  <div class="sunspot sp3"></div>
-  <div id="leaves"></div>
-  <svg class="treeline" viewBox="0 0 1200 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <path fill="currentColor" d="M0 200 L0 150 L40 150 L70 60 L100 150 L120 150 L145 95 L170 150 L200 150 L240 40 L280 150 L305 150 L330 100 L355 150 L390 150 L425 70 L460 150 L490 150 L515 110 L540 150 L575 150 L615 30 L655 150 L685 150 L710 95 L735 150 L770 150 L800 60 L830 150 L860 150 L890 105 L920 150 L955 150 L990 45 L1025 150 L1055 150 L1080 100 L1105 150 L1140 150 L1170 70 L1200 150 L1200 200 Z"/>
-  </svg>
-</div>
-
-<!-- Океанский фон -->
-<div id="ocean-bg" style="display:none;">
-  <div class="ray r1"></div>
-  <div class="ray r2"></div>
-  <div class="ray r3"></div>
-  <div id="bubbles"></div>
-  
-  <svg class="drift d1" viewBox="0 0 48 24" aria-hidden="true">
-    <path d="M8 12c4-6 10-8.5 16-8.5S36 6 41 12c-5 6-11 8.5-17 8.5S12 18 8 12z" fill="currentColor"/>
-    <path d="M8 12 1.5 5.5v13z" fill="currentColor"/>
-    <circle cx="33" cy="9.5" r="1.6" fill="var(--bg)"/>
-  </svg>
-  <svg class="drift d2" viewBox="0 0 48 24" aria-hidden="true">
-    <path d="M8 12c4-6 10-8.5 16-8.5S36 6 41 12c-5 6-11 8.5-17 8.5S12 18 8 12z" fill="currentColor"/>
-    <path d="M8 12 1.5 5.5v13z" fill="currentColor"/>
-    <circle cx="33" cy="9.5" r="1.6" fill="var(--bg)"/>
-  </svg>
-
-  <svg class="seabed" viewBox="0 0 900 160" preserveAspectRatio="none" aria-hidden="true">
-    <path fill="currentColor" d="M0 160 L0 128 Q90 106 180 124 T360 120 T540 130 T720 116 T900 126 L900 160 Z"/>
-    <g stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none" opacity=".55">
-      <path d="M95 128 q10 -26 -4 -48 q-11 -20 3 -42"/>
-      <path d="M118 130 q-9 -22 3 -40 q10 -17 -2 -36"/>
-      <path d="M760 122 q10 -24 -3 -44 q-10 -18 3 -38"/>
-      <path d="M785 124 q-8 -20 3 -38 q9 -15 -2 -32"/>
-    </g>
-  </svg>
-</div>
-
-<header>
-  <button class="icon-btn menu-fab" id="menu-btn" aria-label="Меню и настройки">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-  </button>
-  <button class="icon-btn stats-fab" id="stats-fab" aria-label="Статистика" title="Статистика">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-  </button>
-  <button class="icon-btn gift-fab" id="gift-fab" aria-label="Подарочный код" title="Подарочный код">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v9h14v-9M12 8c-2 0-4-1-4-3s2-3 4 0c2-3 4-3 4 0s-2 3-4 3"/></svg>
-  </button>
-  <button class="icon-btn ai-fab" id="ai-fab" aria-label="Генератор карточек" title="Генератор карточек">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7z"/><path d="M19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1-2.1-.9 2.1-.9z"/></svg>
-  </button>
-  <div class="brand">
-    <div class="logo">
-      <div class="logo-orbit"></div>
-      <img src="icon-192.png" alt="LinguaFlip" class="brand-logo">
+<div class="app">
+  <header>
+    <div class="seal">詞</div>
+    <div class="logo-txt">
+      <h1>Сад Слов</h1>
+      <p>ZEN GARDEN · WORD SEARCH</p>
     </div>
-    <h1>Lingua<em>Flip</em></h1>
-  </div>
-  <div class="header-actions">
-    <button class="icon-btn level-btn" id="level-btn" aria-label="Уровень сложности">A1</button>
-    <button class="icon-btn" id="reverse-toggle" aria-label="Сменить направление">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+    <div class="stats">
+      <div class="stat"><span class="stat-label">Время</span><b id="stTime">0:00</b></div>
+      <div class="stat"><span class="stat-label">Слова</span><b id="stFound">0/6</b></div>
+      <div class="stat"><span class="stat-label">Сад</span><b id="stLevel">№1</b></div>
+      <div class="stat" id="statStreak"><span class="stat-label">Серия</span><b id="stStreak">—</b></div>
+    </div>
+    <button class="hbtn" id="btnHelp" title="Как играть"></button>
+  </header>
+
+  <div class="diff-row">
+    <button class="diff active" data-diff="zen">Созерцание</button>
+    <button class="diff" data-diff="wa">Гармония</button>
+    <button class="diff" data-diff="chi">Мудрость</button>
+    <button class="diff daily" id="btnDaily" title="Один сад для всех на сегодня">
+      <span class="ico"></span><span class="lbl">Сад дня</span>
     </button>
-    <button class="icon-btn" id="constructor-toggle" aria-label="Конструктор фраз">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.498.925.968a.98.98 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"></path></svg>
-    </button>
-    <button class="icon-btn level-btn" id="cloze-toggle" title="Cloze: вставь пропущенное слово">✏️</button>
-    <span class="counter" id="counter">1 / 10</span>
-    <span class="stats" id="stats-badge"><span class="ok">0</span> / <span class="err">0</span></span>
-    <button class="icon-btn" id="donate-btn" aria-label="Поддержать проект">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-    </button>
+    <button class="ibtn" id="btnSound" title="Звук"></button>
+    <button class="ibtn" id="btnRestart" title="Другой сад"></button>
   </div>
-  <input type="file" id="file-input" accept=".json" style="display:none">
-</header>
 
-<main>
-  <!-- FLASHCARDS VIEW -->
-  <section class="view active" id="view-cards">
-    <div class="chips-wrap">
-      <button class="chip add-chip" id="add-chip" aria-label="Добавить слово" title="Добавить слово">+</button>
-      <div class="chips-row">
-        <div class="chips-container" id="topic-chips"></div>
+  <div class="board-zone">
+    <div class="board-wrap" id="boardWrap">
+      <div class="board-inner" id="boardInner">
+        <div class="board" id="board"></div>
+        <canvas id="strokes"></canvas>
       </div>
+      <div class="loader"><span>Сад устраивается…</span></div>
     </div>
-
-    <div class="topic-progress-bar">
-      <div class="topic-progress-fill" id="topic-progress-fill"></div>
+    <div class="quote" id="quote">Сначала выравнивают камни — потом говорят слова.</div>
+      <!-- Обучение на первом саду -->
+    <div class="tut hidden" id="tut">
+      <div class="tut-finger" id="tutFinger"></div>
+      <p class="tut-tip" id="tutTip">Веди пальцем по буквам — по прямой линии</p>
+      <button class="btn btn-ghost tut-skip" id="tutSkip">Пропустить</button>
     </div>
-    
-    <div class="stage">
-      <div class="card" id="card">
-        <div class="face front">
-          <div>
-            <div class="card-tag" id="front-tag">Слово</div>
-            <div class="word" id="card-word">—</div>
-            <div class="transcription" id="card-trans">—</div>
-            
-            <input type="text" id="practice-input" class="practice-input" placeholder="Введи слово..." style="display:none;">
-            
-            <div id="constructor-ui" style="display:none;">
-              <div class="grammar-hint">
-                <span class="gh-subj">Subject</span> + <span class="gh-verb">Verb</span> + <span class="gh-obj">Object</span>
-              </div>
-              <div class="constructor-answer" id="constructor-answer"></div>
-              <div class="constructor-chips" id="constructor-chips"></div>
-            </div>
-          </div>
-          
-          <button class="action-btn practice-btn" id="practice-btn" style="display:none;">Проверить</button>
-          <button class="action-btn practice-btn" id="constructor-check-btn" style="display:none;">Проверить фразу</button>
-          <div class="hint" id="card-hint"><span class="dot"></span> нажми, чтобы перевернуть</div>
-
-          <button class="card-edit-btn" id="card-edit-btn" aria-label="Редактировать слово">✎</button>
-        </div>
-        <div class="face back">
-          <div>
-            <div class="card-tag" id="back-tag">Перевод</div>
-            <div class="translation" id="card-translation">—</div>
-            <div class="transcription" id="card-trans-back" style="display:none; margin-top: 4px;">—</div>
-          </div>
-          <div class="example-block">
-            <div class="example-en" id="card-example">—</div>
-            <div class="example-ru" id="card-example-ru">—</div>
-          </div>
-          
-          <div class="card-actions binary-actions" id="binary-actions">
-            <button class="action-btn dont-know-btn" id="dont-know-btn">Не знаю</button>
-            <button class="action-btn know-btn" id="know-btn">Знаю</button>
-          </div>
-          
-          <div class="card-actions srs-actions" id="srs-actions" style="display: none;">
-            <button class="srs-btn srs-again" data-grade="1">Снова</button>
-            <button class="srs-btn srs-hard" data-grade="2">Трудно</button>
-            <button class="srs-btn srs-good" data-grade="3">Хорошо</button>
-            <button class="srs-btn srs-easy" data-grade="4">Легко</button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="card-nav">
-      <button class="nav-btn" id="prev-btn" aria-label="Назад">‹</button>
-      <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
-      <button class="nav-btn" id="next-btn" aria-label="Вперёд">›</button>
-    </div>
-    <div class="progress-label" id="progress-label">Карточка 1 из 10</div>
-  </section>
-
-  <!-- TABLE VIEW -->
-  <section class="view" id="view-table">
-    <div class="table-wrap" id="table-wrap">
-      <div class="table-head">
-        <div class="table-type-row">
-          <label for="table-type">Тип</label>
-          <select id="table-type">
-            <option value="verbs">Глаголы</option>
-            <option value="pronouns" disabled>Местоимения</option>
-            <option value="adjectives" disabled>Прилагательные</option>
-            <option value="numerals" disabled>Числительные</option>
-          </select>
-        </div>
-        <div class="chips-row" style="margin: 0;">
-          <div class="chips-container" id="verb-chips"></div>
-        </div>
-        <div class="modes">
-          <button class="mode-btn active" data-mode="view">Смотреть</button>
-          <button class="mode-btn" data-mode="self">Самопроверка</button>
-          <button class="mode-btn" data-mode="input">Ввод</button>
-        </div>
-      </div>
-
-      <div class="input-panel" id="input-panel" style="display:none;">
-        <div class="input-coord">
-          <small>Введите форму</small>
-          <span id="input-coord-text">—</span>
-        </div>
-        <div class="input-row">
-          <input type="text" id="answer-input" placeholder="форма глагола…" autocomplete="off" autocapitalize="off" spellcheck="false">
-        </div>
-        <button class="check-btn" id="check-btn">Проверить</button>
-        <div class="feedback" id="feedback"></div>
-        <button class="skip-btn" id="skip-btn">пропустить →</button>
-      </div>
-
-      <div class="table-scroll">
-        <table class="verbs mode-view" id="verbs-table"></table>
-      </div>
-      <div class="table-hint" id="table-hint">Нажми на ячейку, чтобы услышать произношение</div>
-    </div>
-  </section>
-</main>
-
-<nav class="bottom-nav">
-  <div class="bottom-nav-inner">
-    <button class="nav-tab active" data-view="cards">
-      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="14" height="16" rx="2"/><path d="M8 3v2M16 3v2"/></svg>
-      Карточки
-    </button>
-    <button class="nav-tab" data-view="table">
-      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 5v14"/></svg>
-      Таблица
-    </button>
   </div>
-</nav>
 
-<div class="toast" id="toast"></div>
+  <div class="controls">
+    <div class="tools">
+      <button class="tool" id="btnLetter">
+        <span class="ico"></span>
+        <span class="lbl">Буква <em class="cost" id="costLetter">×3</em></span>
+        <span class="badge gone" id="bdLetter"></span>
+      </button>
+      <button class="tool" id="btnReveal">
+        <span class="ico"></span>
+        <span class="lbl">Проявить <em class="cost" id="costReveal">×2</em></span>
+        <span class="badge gone" id="bdReveal"></span>
+      </button>
+      <button class="tool" id="btnWords">
+        <span class="ico"></span>
+        <span class="lbl">Слова</span>
+        <span class="badge gone" id="bdWords"></span>
+      </button>
+    </div>
+    <div class="wordlist" id="wordlist"></div>
+  </div>
+</div>
 
-<!-- Модалка Доната -->
-<div class="modal-overlay" id="donate-modal">
+<!-- Победа -->
+<div class="modal hidden" id="mWin">
   <div class="modal-card">
-    <div class="modal-header">
-      <h2>Поддержите проект</h2>
-      <button class="modal-close-btn" id="donate-modal-close" aria-label="Закрыть">✕</button>
+    <div class="sheet-grip"></div>
+    <div class="seal-big">完</div>
+    <h2>Сад собран</h2>
+    <p class="sub" id="winQuote"></p>
+    <div class="stars" id="winStars">
+      <span class="star">★</span><span class="star">★</span><span class="star">★</span>
     </div>
-    <div class="modal-body">
-      <p>🤑 Бабки в шапку, бабки в шапку — гони монету!</p>
-      <p>Сделаем счастливей всех бездомных поросят планеты.<br>
-      Бабки в шапку, бабки в шапку — внеси свой вклад<br>
-      В дело спасения бездомных поросят! 🐷✨</p>
-      <p class="modal-subtext" id="donate-subtext"></p>
+    <div class="mstats">
+      <div class="stat"><span class="stat-label">Время</span><b id="winTime">—</b></div>
+      <div class="stat"><span class="stat-label">Слова</span><b id="winWords">—</b></div>
+      <div class="stat"><span class="stat-label">Сад</span><b id="winLevel">1</b></div>
     </div>
-    <button class="check-btn" id="donate-link-btn">Сделать перевод</button>
+    <div class="win-score" id="winScore">+0</div>
+    <button class="btn btn-gold" id="btnDouble"><span class="ico"></span><span id="dblLbl">Получить +2 к «Проявить»</span></button>
+    <button class="btn btn-primary" id="btnNext">Следующий сад</button>
+    <button class="btn btn-ghost" id="btnAgain">Пройти этот снова</button>
   </div>
 </div>
 
-<!-- Модалка Статистики и Настроек -->
-<div class="modal-overlay" id="stats-modal">
-  <div class="modal-card stats-card">
-    
-    <div class="modal-header">
-      <h2>Статистика</h2>
-      <button class="modal-close-btn" id="stats-modal-close" aria-label="Закрыть">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="stats-grid">
-        <div class="stat-item">
-          <div class="stat-num" id="stat-known">0</div>
-          <div class="stat-label">Выучено слов</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-num" id="stat-today">0</div>
-          <div class="stat-label">За сегодня</div>
-        </div>
-      </div>
-
-      <div class="heatmap-wrap">
-        <div id="heatmap-title" class="table-hint" style="margin: 4px 0 8px;"></div>
-        <div id="heatmap" class="heatmap"></div>
-      </div>
-      <div class="stats-section"> </div>
-    </div>
-  </div>
-</div>
-
-<!-- ===== МОДАЛКА НАСТРОЕК ===== -->
-<div class="modal-overlay" id="settings-modal">
+<!-- Оффер: ролик даёт +1 заряд той подсказке, что кончилась -->
+<div class="modal hidden" id="mOffer">
   <div class="modal-card">
-    <div class="modal-header">
-      <h2>Настройки</h2>
-      <button class="modal-close-btn" id="settings-modal-close">✕</button>
-    </div>
-    <div class="modal-body">
-      <!-- СЮДА переносим из модалки статистики (вырезать-вставить): -->
-      <div class="stats-section">
-        <h3>Язык обучения</h3>
-        <select id="lang-select" class="settings-select">
-          <option value="en">English</option>
-          <option value="es">Español</option>
-          <!-- <option value="ja">日本語</option> -->
-          <!-- <option value="ko">한국어</option> -->
-          <!-- <option value="zh">中文</option> -->
-        </select>
-      
-        <button class="settings-btn" id="theme-toggle-modal">
-          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-
-          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-          <span>Сменить тему</span>
-        </button>
-        <div class="stats-section">
-          <h3>Анимация карточки</h3>
-            <select id="animation-select" class="settings-select">
-              <option value="none">По умолчанию</option>
-            </select>
-
-            <h3 style="margin-top: 16px;">Цветовая тема</h3>
-            <select id="theme-select" class="settings-select">
-              <option value="none">По умолчанию (Тёплая)</option>
-            </select>
-        </div>
-        <h3 style="margin-top: 16px;">Другое</h3>
-        <button class="settings-btn" id="save-btn-modal">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-            <span>Сохранить прогресс</span>
-        </button>
-        <button class="settings-btn" id="load-btn-modal">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-            <span>Восстановить прогресс</span>
-        </button>
-      </div>
-    </div>
+    <div class="sheet-grip"></div>
+    <div class="seal-big">願</div>
+    <h2>Подсказки закончились</h2>
+    <p class="sub">Посмотри короткое видео —<br>сад подарит <b id="offerWhat">+1 «Буква»</b>.</p>
+    <button class="btn btn-gold" id="btnWatch"><span class="ico"></span>Смотреть рекламу</button>
+    <button class="btn btn-ghost" id="btnOfferNo">Не сейчас</button>
+    <p class="ad-note gone" id="adNote">Реклама сейчас недоступна — попробуй позже.</p>
   </div>
 </div>
 
-<!-- Модалка Завершения темы -->
-<div class="celebration-overlay" id="celebration-overlay">
-  <div class="celebration-card">
-    <div class="celebration-icon">🎉</div>
-    <h2>Тема пройдена!</h2>
-    <p>Вы отметили все слова в этой теме как изученные. Отличная работа!</p>
-    <button class="check-btn" id="celebration-close">Продолжить</button>
-  </div>
-  <div class="confetti-container" id="confetti-container"></div>
-</div>
-
-<div class="celebration-overlay" id="celebration-overlay">
-  <div class="celebration-card">
-    <div class="celebration-icon">🎉</div>
-    <h2>Тема пройдена!</h2>
-    <p>Вы отметили все слова в этой теме как изученные. Отличная работа!</p>
-    <button class="check-btn" id="celebration-close">Продолжить</button>
-  </div>
-  <div class="confetti-container" id="confetti-container"></div>
-</div>
-
-<div class="modal-overlay" id="donate-modal">
+<!-- Демо-реклама (когда SDK платформы недоступен) -->
+<div class="modal hidden" id="mFake">
   <div class="modal-card">
-    <div class="modal-header">
-      <h2>Поддержите проект</h2>
-      <button class="modal-close-btn" id="donate-modal-close" aria-label="Закрыть">✕</button>
-    </div>
-    <div class="modal-body">
-      <p>🤑 Бабки в шапку, бабки в шапку — гони монету!</p>
-      <p>Сделаем счастливей всех бездомных поросят планеты.<br>
-      Бабки в шапку, бабки в шапку — внеси свой вклад<br>
-      В дело спасения бездомных поросят! 🐷✨</p>
-      <p class="modal-subtext" id="donate-subtext"></p>
-    </div>
-    <button class="check-btn" id="donate-link-btn">Сделать перевод</button>
+    <div class="sheet-grip"></div>
+    <h2>Реклама</h2>
+    <p class="sub">Демо-режим: на платформе здесь будет видео.</p>
+    <div class="fakead-timer" id="fakeT">3</div>
+    <button class="btn btn-primary" id="btnFakeOk" disabled>Забрать награду</button>
+    <button class="btn btn-ghost" id="btnFakeSkip">Пропустить</button>
   </div>
 </div>
 
-<!-- Модалка ввода кода -->
-<div class="modal-overlay" id="gift-modal">
-  <div class="modal-card">
-    <div class="modal-header">
-      <h2>Ввести код</h2>
-      <button class="modal-close-btn" id="gift-modal-close" aria-label="Закрыть">✕</button>
+<!-- Правила -->
+<div class="modal hidden" id="mHelp">
+  <div class="modal-card" style="text-align:left">
+    <div class="sheet-grip"></div>
+    <div class="seal-big">道</div>
+    <h2 style="text-align:center">Путь сада</h2>
+    <div class="help-body">
+      <p>Веди пальцем по буквам <b>по прямой</b> — вправо, вниз, по диагоналям.
+      На «Гармонии» и «Мудрости» слова читаются и <b>в обратную сторону</b>.</p>
+      <p>Каждый сад даёт свои заряды: <b>«Буква» ×3</b> и <b>«Проявить» ×2</b> —
+      они независимы и не тратят друг друга. Кончились заряды — на кнопке
+      загорится ▶, короткое видео подарит <b>+1 заряд</b>.</p>
+      <p>Посмотришь рекламу <b>после собранного сада</b> — получишь
+      <b>+2 к «Проявить»</b>, сколько бы их ни оставалось; они уйдут
+      с тобой в следующий сад.</p>
+      <p>На сложных садах список слов скрыт — короткое видео откроет его
+      <b>до конца сада</b>.</p>
+      <p>Без подсказок — <b>3 звезды</b>. Каждая потраченная подсказка снижает оценку.</p>
     </div>
-    <div class="modal-body">
-      <p>Введите код поддержки, полученный на почту:</p>
-      <input type="text" id="gift-code-input" class="practice-input" style="margin-top: 0; margin-bottom: 16px;" placeholder="Например, LF-TUMBLE-2024" autocomplete="off">
-    </div>
-    <button class="check-btn" id="gift-apply-btn">Активировать</button>
+    <button class="btn btn-primary" id="btnHelpOk" style="margin-top:12px">Понятно</button>
   </div>
 </div>
 
-<!-- ===== МОДАЛКА ДОБАВИТЬ СЛОВА ===== -->
-<div class="modal-overlay" id="addword-modal">
+<!-- Согласие при первом входе -->
+<div class="consent hidden" id="mConsent">
   <div class="modal-card">
-    <div class="modal-header">
-      <h2 id="addword-title">Новое слово</h2>
-      <button class="modal-close-btn" id="addword-close">✕</button>
+    <div class="sheet-grip"></div>
+    <div class="seal-big">詞</div>
+    <h2>Сад Слов</h2>
+    <p class="sub">Продолжая, вы соглашаетесь с условиями и политикой конфиденциальности. Игра содержит рекламу.</p>
+    <div class="consent-links">
+      <a class="consent-link" href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a>
+      <a class="consent-link" href="agreement.html" target="_blank" rel="noopener">Условия использования</a>
     </div>
-    <div class="modal-body">
-      <select id="addword-lang" class="settings-select" aria-label="Колода"></select>
-      <input type="text" id="addword-word" class="practice-input" placeholder="Слово (perro)" autocomplete="off" autocapitalize="none" spellcheck="false">
-      <input type="text" id="addword-translation" class="practice-input" placeholder="Перевод (собака)" autocomplete="off">
-      <input type="text" id="addword-transcription" class="practice-input" placeholder="Транскрипция — можно пусто" autocomplete="off">
-      <input type="text" id="addword-example" class="practice-input" placeholder="Пример — можно пусто" autocomplete="off">
-      <input type="text" id="addword-example-ru" class="practice-input" placeholder="Перевод примера — можно пусто" autocomplete="off">
-      <button class="check-btn" id="addword-save">Добавить в «Мои»</button>
-      <button class="danger-btn" id="addword-delete" style="display:none">Удалить это слово</button>
-    </div>
+    <button class="btn btn-primary" id="btnConsent" style="margin-top:14px">Войти в сад</button>
   </div>
 </div>
 
-<!-- ===== МОДАЛКА ГЕНЕРАТОРА ИИ ===== -->
-<div class="modal-overlay" id="ai-modal">
+<!-- Список слов на сложных садах -->
+<div class="modal hidden" id="mWords">
   <div class="modal-card">
-    <div class="modal-header">
-      <h2>Генератор карточек ✨</h2>
-      <button class="modal-close-btn" id="ai-close">✕</button>
-    </div>
-    <div class="modal-body">
-      <input type="text" id="ai-api-key" class="practice-input" placeholder="API-ключ Gemini (сохранится локально)" autocomplete="off" spellcheck="false">
-      <textarea id="ai-words" rows="6" placeholder="Слова по одному в строке:&#10;perro&#10;gato&#10;casa" class="practice-input" style="resize:vertical"></textarea>
-      <select id="ai-lang" class="settings-select" aria-label="Куда генерировать"></select>
-      <select id="ai-topic" class="settings-select" aria-label="Тема">
-        <option value="my">Мои слова</option>
-        <option value="my-food">Моя тема: Еда</option>
-        <option value="my-home">Моя тема: Дом</option>
-        <option value="my-travel">Моя тема: Путешествия</option>
-      </select>
-      <button class="check-btn" id="ai-generate-btn">Сгенерировать</button>
-      <div id="ai-status" class="ai-status"></div>
-      <hr class="ai-sep">
-      <button class="check-btn" id="ai-bank-btn">Пополнить банк фраз для конструктора</button>
-      <div id="ai-bank-status" class="ai-status"></div>
-    </div>
+    <div class="sheet-grip"></div>
+    <div class="seal-big">秘</div>
+    <h2>Список скрыт</h2>
+    <p class="sub">Сады «Гармония» и «Мудрость» не показывают слова.<br>Посмотри короткое видео — сад откроет список.</p>
+    <button class="btn btn-gold" id="btnWordsWatch"><span class="ico"></span>Открыть список</button>
+    <button class="btn btn-ghost" id="btnWordsNo">Искать без списка</button>
   </div>
 </div>
 
-<!-- Модалка подтверждения восстановления -->
-<div class="modal-overlay" id="confirm-modal">
-  <div class="modal-card">
-    <div class="modal-header">
-      <h2>Внимание</h2>
-    </div>
-    <div class="modal-body">
-      <p id="confirm-modal-text">Восстановить прогресс из файла? Текущие данные будут заменены.</p>
-    </div>
-    <div style="display: flex; gap: 10px; margin-top: 16px;">
-      <button class="check-btn" id="confirm-cancel-btn" style="background: var(--bg2); color: var(--ink); border: 1px solid var(--line);">Отмена</button>
-      <button class="check-btn" id="confirm-ok-btn" style="background: var(--accent); color: #fff;">ОК</button>
-    </div>
-  </div>
+<div id="rotate-lock">
+  <div class="seal-big">庭</div>
+  <p>Сад любит вертикаль.<br>Поверни устройство, чтобы продолжить.</p>
 </div>
-<script src="./data_en.js"></script>
-<script src="./data_es.js"></script>
-<script src="./effects.js"></script>
-<script src="./app.js"></script>
-<script src="./ai.js"></script>
+
+<script src="js/words.js"></script>
+<script src="js/vk-bridge.js"></script>
+<script src="js/ads.js"></script>
+<script src="js/game.js"></script>
 </body>
 </html>
